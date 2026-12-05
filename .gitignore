@@ -1,0 +1,9 @@
+# Runtime data and temporary files
+/data/*.json
+/data/*.tmp
+*.tmp
+
+# Compiled binaries
+/netwatch
+/netwatch.exe
+*.exe
