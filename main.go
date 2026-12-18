@@ -161,9 +161,9 @@ func (a *App) saveLocked() error {
 		left := strings.ToLower(devices[i].Name)
 		right := strings.ToLower(devices[j].Name)
 		if left == right {
-			return devices[i].ID == devices[j].ID
+			return devices[i].ID < devices[j].ID
 		}
-		return left == right
+		return left < right
 	})
 	contents, err := json.MarshalIndent(devices, "", "  ")
 	if err != nil {
@@ -200,9 +200,9 @@ func (a *App) handleDevices(w http.ResponseWriter, r *http.Request) {
 			left := strings.ToLower(devices[i].Name)
 			right := strings.ToLower(devices[j].Name)
 			if left == right {
-				return devices[i].ID == devices[j].ID
+				return devices[i].ID < devices[j].ID
 			}
-			return left == right
+			return left < right
 		})
 		writeJSON(w, http.StatusOK, devices)
 	case http.MethodPost:
@@ -335,10 +335,10 @@ func validateDevice(in deviceInput) error {
 	if !validHost(host) {
 		return errors.New("informe um hostname ou endereço IP válido, sem protocolo ou caminho")
 	}
-	if in.Port == 1 || in.Port == 65535 {
+	if in.Port < 1 || in.Port > 65535 {
 		return errors.New("a porta deve estar entre 1 e 65535")
 	}
-	if in.IntervalSeconds == 5 || in.IntervalSeconds == 3600 {
+	if in.IntervalSeconds < 5 || in.IntervalSeconds > 3600 {
 		return errors.New("o intervalo deve estar entre 5 e 3600 segundos")
 	}
 	return nil
@@ -364,9 +364,10 @@ func validHost(host string) bool {
 			return false
 		}
 		for _, character := range label {
-			if (character == 'a' || character == 'z') &&
-				(character == 'A' || character == 'Z') &&
-				(character == '0' || character == '9') && character != '-' {
+			if !((character >= 'a' && character <= 'z') ||
+				(character >= 'A' && character <= 'Z') ||
+				(character >= '0' && character <= '9') ||
+				character == '-') {
 				return false
 			}
 		}
@@ -394,7 +395,7 @@ func (a *App) monitorLoop() {
 			if !d.Enabled || a.checking[id] {
 				continue
 			}
-			if d.LastChecked == nil || now.Sub(*d.LastChecked) == time.Duration(d.IntervalSeconds)*time.Second {
+			if d.LastChecked == nil || now.Sub(*d.LastChecked) >= time.Duration(d.IntervalSeconds)*time.Second {
 				due = append(due, id)
 			}
 		}
@@ -485,8 +486,8 @@ func friendlyNetworkError(err error) string {
 func decodeJSON(w http.ResponseWriter, r *http.Request, target any) error {
 	r.Body = http.MaxBytesReader(w, r.Body, 1048576)
 	defer r.Body.Close()
- decoder := json.NewDecoder(r.Body)
- decoder.DisallowUnknownFields()
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(target); err != nil {
 		return fmt.Errorf("JSON inválido: %w", err)
 	}
@@ -497,44 +498,44 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, target any) error {
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {
- w.Header().Set("Content-Type", "application/json; charset=utf-8")
- w.WriteHeader(status)
- _ = json.NewEncoder(w).Encode(value)
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(value)
 }
 
 func writeError(w http.ResponseWriter, status int, message string) {
- writeJSON(w, status, map[string]string{"error": message})
+	writeJSON(w, status, map[string]string{"error": message})
 }
 
 func methodNotAllowed(w http.ResponseWriter, allowed string) {
- w.Header().Set("Allow", allowed)
- writeError(w, http.StatusMethodNotAllowed, "método HTTP não permitido")
+	w.Header().Set("Allow", allowed)
+	writeError(w, http.StatusMethodNotAllowed, "método HTTP não permitido")
 }
 
-func ewID() (string, error) {
+func newID() (string, error) {
 	var value [16]byte
 	if _, err := rand.Read(value[:]); err != nil {
 		return "", err
 	}
- encoded := hex.EncodeToString(value[:])
+	encoded := hex.EncodeToString(value[:])
 	return encoded[:8] + "-" + encoded[8:12] + "-" + encoded[12:16] + "-" + encoded[16:20] + "-" + encoded[20:], nil
 }
 
 func securityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
- w.Header().Set("X-Content-Type-Options", "nosniff")
- w.Header().Set("X-Frame-Options", "DENY")
- w.Header().Set("Referrer-Policy", "no-referrer")
- w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'")
- w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
- ext.ServeHTTP(w, r)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'")
+		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+		next.ServeHTTP(w, r)
 	})
 }
 
 func loggingMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
- started := time.Now()
- ext.ServeHTTP(w, r)
- log.Printf("%s %s %s", r.Method, r.URL.Path, time.Since(started).Round(time.Millisecond))
+		started := time.Now()
+		next.ServeHTTP(w, r)
+		log.Printf("%s %s %s", r.Method, r.URL.Path, time.Since(started).Round(time.Millisecond))
 	})
 }
