@@ -3,63 +3,162 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
   <title>NetWatch Go — Monitoramento de Rede</title>
   <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
 </head>
 <body>
-<div class="shell">
-  <aside class="side">
-    <div class="brand"><span class="mark">⌁</span><span>NetWatch <span class="brand-highlight">Go</span></span></div>
-    <div>
-      <div class="navlabel">Monitoramento</div>
-      <div class="navitem active"><span>▦</span> Visão geral</div>
-      <div class="navitem"><span>⌘</span> Dispositivos</div>
-      <div class="navitem"><span>◷</span> Verificações</div>
-    </div>
-    <div class="sidefoot">MVP de monitoramento TCP<br>Versão 1.0.0<br><span class="side-location">Execução local</span></div>
-  </aside>
-  <main class="main">
-    <div class="topline">
-      <div><div class="eyebrow">Centro de operações · NOC</div><h1 class="heading">Visão geral da rede</h1><div class="sub">Acompanhe a disponibilidade dos dispositivos cadastrados.</div></div>
-      <button class="button" id="addBtn"><span>＋</span> Adicionar dispositivo</button>
-    </div>
-    <div id="notice" class="notice"></div>
-    <section class="stats">
-      <div class="stat"><div class="stathead">Dispositivos cadastrados <span class="dot blue"></span></div><div class="statnum" id="total">0</div></div>
-      <div class="stat"><div class="stathead">Online <span class="dot green"></span></div><div class="statnum" id="online">0</div></div>
-      <div class="stat"><div class="stathead">Offline <span class="dot red"></span></div><div class="statnum" id="offline">0</div></div>
-      <div class="stat"><div class="stathead">Aguardando verificação <span class="dot"></span></div><div class="statnum" id="unknown">0</div></div>
-    </section>
-    <section class="panel">
-      <div class="panelhead">
-        <div><div class="paneltitle">Inventário de dispositivos</div><div class="paneldesc">Status de conectividade e última verificação</div></div>
-        <div class="tools"><input id="search" class="search" type="search" placeholder="Buscar dispositivo..." aria-label="Buscar dispositivo"><button id="refreshBtn" class="button secondary small">↻ Atualizar</button></div>
+  <div class="shell">
+    <aside class="side">
+      <a class="brand" href="/" aria-label="NetWatch Go — Visão geral">
+        <span class="mark" aria-hidden="true">⌁</span>
+        <span>NetWatch <span class="brand-highlight">Go</span></span>
+      </a>
+      <nav class="navigation" aria-label="Navegação principal">
+        <div class="navlabel">Monitoramento</div>
+        <a class="navitem active" href="/" aria-current="page">
+          <span aria-hidden="true">▦</span>
+          Visão geral
+        </a>
+      </nav>
+      <div class="sidefoot">
+        MVP de monitoramento TCP<br>
+        Versão 1.0.0<br>
+        <span class="side-location">Execução local</span>
       </div>
-      <div class="tablewrap">
-        <table><thead><tr><th>Dispositivo</th><th>Endereço</th><th>Status</th><th>Latência</th><th>Última verificação</th><th>Ações</th></tr></thead><tbody id="rows"></tbody></table>
-        <div class="empty" id="empty"><strong>Nenhum dispositivo cadastrado</strong>Adicione um roteador, switch, servidor ou outro equipamento para começar.</div>
-      </div>
-    </section>
-    <div class="footer"><span>NetWatch Go · Monitoramento por conexão TCP</span><span id="updatedAt">Dados ainda não atualizados</span></div>
-  </main>
-</div>
-<div class="modalback" id="modalBack" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-  <div class="modal">
-    <div class="modalhead"><div><div id="modalTitle" class="paneltitle">Adicionar dispositivo</div><div class="paneldesc">Informe o endereço e a porta a monitorar.</div></div><button class="close" id="closeModal" aria-label="Fechar">×</button></div>
-    <form id="deviceForm" class="modalbody">
-      <div class="formgrid">
-        <div class="field full"><label for="name">Nome do dispositivo</label><input id="name" name="name" maxlength="80" placeholder="Ex.: SRV-DC01" required></div>
-        <div class="field full"><label for="host">Hostname ou endereço IP</label><input id="host" name="host" maxlength="253" placeholder="Ex.: 192.168.10.10 ou servidor.local" required><div class="hint">Digite apenas o IP ou hostname, sem http:// ou caminho.</div></div>
-        <div class="field"><label for="port">Porta TCP</label><input id="port" name="port" type="number" min="1" max="65535" value="443" required></div>
-        <div class="field"><label for="type">Tipo de dispositivo</label><select id="type" name="type"><option value="roteador">Roteador</option><option value="switch">Switch</option><option value="servidor" selected>Servidor</option><option value="impressora">Impressora</option><option value="access point">Access point</option><option value="outro">Outro</option></select></div>
-        <div class="field"><label for="interval">Intervalo (segundos)</label><input id="interval" name="intervalSeconds" type="number" min="5" max="3600" value="30" required></div>
-        <div class="field"><label for="enabled">Monitoramento</label><select id="enabled" name="enabled"><option value="true" selected>Ativado</option><option value="false">Desativado</option></select></div>
-      </div>
-      <div class="modalactions"><button type="button" id="cancelBtn" class="button secondary">Cancelar</button><button class="button" type="submit">Salvar dispositivo</button></div>
-    </form>
+    </aside>
+
+    <main class="main">
+      <header class="topline">
+        <div>
+          <div class="eyebrow">Centro de operações · NOC</div>
+          <h1 class="heading">Visão geral da rede</h1>
+          <p class="sub">Acompanhe a disponibilidade dos dispositivos cadastrados.</p>
+        </div>
+        <button class="button" id="addBtn" type="button">
+          <span aria-hidden="true">＋</span>
+          Adicionar dispositivo
+        </button>
+      </header>
+
+      <div id="notice" class="notice" role="alert"></div>
+
+      <section class="stats" aria-label="Resumo dos dispositivos">
+        <div class="stat">
+          <div class="stathead">Dispositivos cadastrados <span class="dot blue" aria-hidden="true"></span></div>
+          <div class="statnum" id="total">0</div>
+        </div>
+        <div class="stat">
+          <div class="stathead">Online <span class="dot green" aria-hidden="true"></span></div>
+          <div class="statnum" id="online">0</div>
+        </div>
+        <div class="stat">
+          <div class="stathead">Offline <span class="dot red" aria-hidden="true"></span></div>
+          <div class="statnum" id="offline">0</div>
+        </div>
+        <div class="stat">
+          <div class="stathead">Aguardando verificação <span class="dot" aria-hidden="true"></span></div>
+          <div class="statnum" id="unknown">0</div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="inventoryTitle">
+        <div class="panelhead">
+          <div>
+            <h2 class="paneltitle" id="inventoryTitle">Inventário de dispositivos</h2>
+            <p class="paneldesc">Status de conectividade e última verificação</p>
+          </div>
+          <div class="tools">
+            <label class="sr-only" for="search">Buscar dispositivo</label>
+            <input id="search" class="search" type="search" placeholder="Buscar dispositivo...">
+            <button id="refreshBtn" class="button secondary small" type="button">↻ Atualizar</button>
+          </div>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <caption class="sr-only">Dispositivos monitorados e seu status de conectividade</caption>
+            <thead>
+              <tr>
+                <th scope="col">Dispositivo</th>
+                <th scope="col">Endereço</th>
+                <th scope="col">Status</th>
+                <th scope="col">Latência</th>
+                <th scope="col">Última verificação</th>
+                <th scope="col">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <div class="empty" id="empty" aria-live="polite">
+            <strong>Nenhum dispositivo cadastrado</strong>
+            Adicione um roteador, switch, servidor ou outro equipamento para começar.
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>NetWatch Go · Monitoramento por conexão TCP</span>
+        <span id="updatedAt">Dados ainda não atualizados</span>
+      </footer>
+    </main>
   </div>
-</div>
-<div id="toast" class="toast" role="status"></div>
-<script src="/app.js" defer></script>
+
+  <div class="modalback" id="modalBack">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalDescription">
+      <header class="modalhead">
+        <div>
+          <h2 id="modalTitle" class="paneltitle">Adicionar dispositivo</h2>
+          <p class="paneldesc" id="modalDescription">Informe o endereço e a porta a monitorar.</p>
+        </div>
+        <button class="close" id="closeModal" type="button" aria-label="Fechar">×</button>
+      </header>
+      <form id="deviceForm" class="modalbody">
+        <div class="formgrid">
+          <div class="field full">
+            <label for="name">Nome do dispositivo</label>
+            <input id="name" name="name" maxlength="80" placeholder="Ex.: SRV-DC01" required>
+          </div>
+          <div class="field full">
+            <label for="host">Hostname ou endereço IP</label>
+            <input id="host" name="host" maxlength="253" placeholder="Ex.: 192.168.10.10 ou servidor.local" required>
+            <span class="hint">Digite apenas o IP ou hostname, sem http:// ou caminho.</span>
+          </div>
+          <div class="field">
+            <label for="port">Porta TCP</label>
+            <input id="port" name="port" type="number" min="1" max="65535" value="443" required>
+          </div>
+          <div class="field">
+            <label for="type">Tipo de dispositivo</label>
+            <select id="type" name="type">
+              <option value="roteador">Roteador</option>
+              <option value="switch">Switch</option>
+              <option value="servidor" selected>Servidor</option>
+              <option value="impressora">Impressora</option>
+              <option value="access point">Access point</option>
+              <option value="outro">Outro</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="interval">Intervalo (segundos)</label>
+            <input id="interval" name="intervalSeconds" type="number" min="5" max="3600" value="30" required>
+          </div>
+          <div class="field">
+            <label for="enabled">Monitoramento</label>
+            <select id="enabled" name="enabled">
+              <option value="true" selected>Ativado</option>
+              <option value="false">Desativado</option>
+            </select>
+          </div>
+        </div>
+        <div class="modalactions">
+          <button type="button" id="cancelBtn" class="button secondary">Cancelar</button>
+          <button class="button" type="submit">Salvar dispositivo</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
